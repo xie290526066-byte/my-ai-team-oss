@@ -1,0 +1,244 @@
+name: CI & Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - "ai/**"
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  node-tests:
+    name: Node ${{ matrix.node-version }} Tests (Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22.16.0", "22"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run Node syntax check
+        shell: bash
+        run: |
+          node --check server.mjs
+          for f in lib/*.mjs scripts/*.mjs test/*.test.mjs; do
+            node --check "$f"
+          done
+
+      - name: Run unit & integration tests
+        shell: bash
+        env:
+          CI: "true"
+          MY_AI_TEAM_SKIP_LIVE_PC: "1"
+        run: npm test
+
+  node-tests-windows:
+    name: Node ${{ matrix.node-version }} Tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22.16.0", "22"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run Node syntax check
+        shell: pwsh
+        run: |
+          node --check server.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem -Path lib -Filter *.mjs | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+          Get-ChildItem -Path scripts -Filter *.mjs | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+          Get-ChildItem -Path test -Filter *.test.mjs | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+
+      - name: Run unit & integration tests
+        shell: pwsh
+        env:
+          CI: "true"
+          MY_AI_TEAM_SKIP_LIVE_PC: "1"
+        run: npm test
+
+  android-apk:
+    name: Build & Verify Android APK
+    runs-on: ubuntu-latest
+    needs: [node-tests]
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+
+      - name: Install Android 35 SDK & Build-Tools
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Prepare Android release signing (if configured)
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            KEYSTORE_FILE="${RUNNER_TEMP}/release.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_FILE"
+            test -s "$KEYSTORE_FILE"
+            echo "keystore_path=${KEYSTORE_FILE}" >> "$GITHUB_OUTPUT"
+            echo "release_signing=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Android release signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) are not configured. Falling back to ephemeral debug APK (applicationId com.myaiteam.shell.debug, coexists with Release com.myaiteam.shell; ephemeral debug builds cannot upgrade each other in-place across runners; see android/BUILD_AND_VERIFY.md)."
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+            echo "release_signing=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Android unit tests, lint, and assemble signed release APK
+        if: steps.signing.outputs.release_signing == 'true'
+        working-directory: android
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon testDebugUnitTest lintDebug assembleRelease
+
+      - name: Verify signed Release APK signature & SHA-256
+        if: steps.signing.outputs.release_signing == 'true'
+        shell: bash
+        run: |
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK_PATH"
+          APKSIGNER="$(command -v apksigner || echo "${ANDROID_HOME}/build-tools/35.0.0/apksigner")"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK_PATH"
+          mkdir -p android/dist
+          cp "$APK_PATH" android/dist/app-release.apk
+          (cd android/dist && sha256sum app-release.apk > app-release.apk.sha256)
+          cat android/dist/app-release.apk.sha256
+
+      - name: Run Android unit tests, lint, and assemble fallback debug APK
+        if: steps.signing.outputs.release_signing != 'true'
+        working-directory: android
+        shell: bash
+        run: gradle --no-daemon testDebugUnitTest lintDebug assembleDebug
+
+      - name: Verify fallback Debug APK signature & SHA-256
+        if: steps.signing.outputs.release_signing != 'true'
+        shell: bash
+        run: |
+          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK_PATH"
+          APKSIGNER="$(command -v apksigner || echo "${ANDROID_HOME}/build-tools/35.0.0/apksigner")"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK_PATH"
+          mkdir -p android/dist
+          cp "$APK_PATH" android/dist/app-debug.apk
+          (cd android/dist && sha256sum app-debug.apk > app-debug.apk.sha256)
+          cat android/dist/app-debug.apk.sha256
+
+      - name: Verify staged APK contains the repository license verbatim
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(android/dist/*.apk)
+          test "${#apks[@]}" -eq 1
+          test "$(unzip -Z1 "${apks[0]}" | grep -Fxc 'assets/LICENSE')" = 1
+          unzip -p "${apks[0]}" assets/LICENSE | cmp - LICENSE
+
+      - name: Cleanup decoded keystore
+        if: always()
+        shell: bash
+        run: rm -f "${RUNNER_TEMP}/release.jks"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-ai-team-android-apk
+          path: |
+            android/dist/*.apk
+            android/dist/*.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish APK to GitHub Release
+    runs-on: ubuntu-latest
+    needs: [node-tests, node-tests-windows, android-apk]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: my-ai-team-android-apk
+          path: dist
+
+      - name: Create or update GitHub Release with signed Release APK & SHA-256
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ ! -f "dist/app-release.apk" ] || [ ! -f "dist/app-release.apk.sha256" ]; then
+            echo "::error::Refusing to publish v* GitHub Release without signed app-release.apk (Debug APK fallback is strictly forbidden on release tags; configure ANDROID_KEYSTORE_* secrets first)."
+            exit 1
+          fi
+          ASSETS=(dist/app-release.apk dist/app-release.apk.sha256)
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "${ASSETS[@]}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "${ASSETS[@]}" \
+              --title "My AI Team ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi

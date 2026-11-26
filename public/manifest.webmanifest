@@ -1,0 +1,18 @@
+{
+  "name": "我的AI小队",
+  "short_name": "AI小队",
+  "description": "私有直连多 AI 团队群聊与共同记忆中心",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#151B31",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

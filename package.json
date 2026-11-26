@@ -1,0 +1,26 @@
+{
+  "name": "my-ai-team",
+  "version": "1.4.4",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "description": "Local-first, zero-dependency multi-AI CLI direct-connect group chat gateway, 0-VRAM SQLite FTS5 shadow knowledge hub, PC desktop console, and Android 15 WebView shell.",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "keywords": [
+    "multi-agent",
+    "ai-team",
+    "local-first",
+    "sqlite-fts5",
+    "zero-dependency",
+    "android-webview",
+    "cli-orchestrator"
+  ],
+  "scripts": {
+    "start": "node server.mjs",
+    "sync-shadow": "node lib/knowledge-sync.mjs",
+    "sleep-consolidate": "node lib/knowledge-sync.mjs --sleep",
+    "tick-obligations": "node lib/obligation-runner.mjs",
+    "test": "node --test --test-concurrency=1"
+  }
+}

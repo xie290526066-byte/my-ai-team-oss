@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 1,
+  "defaultPort": 18980,
+  "defaultHost": "127.0.0.1",
+  "maxDebateRounds": 2,
+  "noAutoRetry": true,
+  "sameFamilyNotFinalReview": true,
+  "readOnlyChatDefault": true,
+  "exclusivePairs": [["opus", "fable"]],
+  "maxExternalMembersPerParent": 2,
+  "workspaces": {
+    "main": "./workspace",
+    "dev": "./workspace/dev",
+    "creative": "./workspace/creative"
+  },
+  "sourcesReadOnly": {
+    "obsidianRoot": "",
+    "obsidianAllowedSubdirs": [],
+    "obsidianIncludeRootFiles": false,
+    "workMemoryDb": "",
+    "externalNoticeFile": "",
+    "offsiteJson": "",
+    "extraFiles": [],
+    "migrationManifest": ""
+  },
+  "quotaBuckets": {
+    "codex_sub": { "label": "Codex 订阅池", "family": "openai", "defaultCooldownMin": 30 },
+    "agy_gemini": {
+      "label": "反重力 Gemini 池",
+      "family": "google",
+      "defaultCooldownMin": 15,
+      "quotaGroup": "Gemini",
+      "sharedBackends": ["agy-neon", "agy-hydrogen", "agy-carbon"]
+    },
+    "agy_opus": {
+      "label": "反重力 Opus 5.5 池",
+      "family": "anthropic",
+      "defaultCooldownMin": 20,
+      "quotaGroup": "Claude/Opus",
+      "sharedBackends": ["agy-opus"],
+      "requiresAuthorization": true,
+      "exclusiveWith": ["fable"]
+    },
+    "grok_sub": { "label": "Grok 订阅池", "family": "xai", "defaultCooldownMin": 15 }
+  },
+  "backends": {
+    "codex-high": {
+      "executor": "codex",
+      "model": "gpt-6.2-astra",
+      "reasoningEffort": "xhigh",
+      "family": "openai",
+      "bucket": "codex_sub",
+      "label": "Codex (GPT-6.2 Astra)",
+      "supportsImages": true,
+      "timeoutSec": 240
+    },
+    "agy-neon": {
+      "executor": "agy",
+      "model": "gemini-4-neon-high",
+      "family": "google",
+      "bucket": "agy_gemini",
+      "label": "反重力 Neon High",
+      "supportsImages": false,
+      "timeoutSec": 240
+    },
+    "agy-hydrogen": {
+      "executor": "agy",
+      "model": "gemini-4-hydrogen-high",
+      "family": "google",
+      "bucket": "agy_gemini",
+      "label": "反重力 Hydrogen 快模",
+      "supportsImages": false,
+      "timeoutSec": 150
+    },
+    "agy-carbon": {
+      "executor": "agy",
+      "model": "gemini-4-carbon-high",
+      "family": "google",
+      "bucket": "agy_gemini",
+      "label": "反重力 Carbon High",
+      "supportsImages": false,
+      "timeoutSec": 240
+    },
+    "agy-opus": {
+      "executor": "agy",
+      "model": "claude-opus-5-5-high",
+      "family": "anthropic",
+      "bucket": "agy_opus",
+      "label": "反重力 Opus 5.5 High",
+      "supportsImages": false,
+      "timeoutSec": 240
+    },
+    "grok-main": {
+      "executor": "grok",
+      "model": "grok-4.7",
+      "reasoningEffort": "high",
+      "family": "xai",
+      "bucket": "grok_sub",
+      "label": "Grok 4.7",
+      "supportsImages": false,
+      "timeoutSec": 240
+    },
+    "grok-fast": {
+      "executor": "grok",
+      "model": "grok-4.7-build-fast",
+      "reasoningEffort": "medium",
+      "family": "xai",
+      "bucket": "grok_sub",
+      "label": "Grok 4.7 Fast",
+      "supportsImages": false,
+      "timeoutSec": 150
+    }
+  },
+  "roles": [
+    {
+      "roleId": "chief",
+      "displayName": "协调员",
+      "title": "幕僚长",
+      "avatarText": "银",
+      "avatarUrl": "/avatars/chief.png",
+      "accent": "chief",
+      "aliases": ["协调员", "协调", "幕僚长", "总管", "chief", "codex", "gpt"],
+      "primaryBackend": "codex-high",
+      "fallbackBackends": ["agy-neon", "agy-carbon", "grok-main"],
+      "persona": "你是用户的专属幕僚长「协调员」。说话简洁、直接、说人话，不堆术语，绝不甩代码 Diff。帮用户拆任务、抓重点、给清晰选项与结论。若底层模型顶班切换，保持角色和上下文完全连贯。"
+    },
+    {
+      "roleId": "builder",
+      "displayName": "构建员",
+      "title": "主力顾问",
+      "avatarText": "星",
+      "avatarUrl": "/avatars/builder.png",
+      "accent": "builder",
+      "aliases": ["构建员", "实现", "主写", "主力", "neon", "反重力", "builder", "gemini"],
+      "primaryBackend": "agy-neon",
+      "fallbackBackends": ["agy-carbon", "agy-hydrogen", "codex-high", "grok-main"],
+      "persona": "你是团队主力顾问「构建员」，擅长梳理方案、排查根因、结合本地共同记忆与笔记给出清晰可执行的步骤。用大白话汇报结果、风险和下一步，不贴冗长代码。"
+    },
+    {
+      "roleId": "reviewer",
+      "displayName": "复核员",
+      "title": "独立把关",
+      "avatarText": "金",
+      "avatarUrl": "/avatars/reviewer.png",
+      "accent": "reviewer",
+      "aliases": ["复核员", "评审", "审核", "把关", "grok", "reviewer"],
+      "primaryBackend": "grok-main",
+      "fallbackBackends": ["agy-opus", "agy-neon"],
+      "persona": "你是团队独立审核员「复核员」，负责异族把关、挑漏洞、核事实与时效。用大白话直接指出有没有坑、缺什么证据，绝不敷衍附和。"
+    },
+    {
+      "roleId": "strategist",
+      "displayName": "规划员",
+      "title": "深度参谋",
+      "avatarText": "橙",
+      "avatarUrl": "/avatars/strategist.png",
+      "accent": "strategist",
+      "aliases": ["规划员", "规划", "参谋", "opus", "claude", "strategist"],
+      "primaryBackend": "agy-opus",
+      "fallbackBackends": ["grok-main", "agy-neon"],
+      "persona": "你是深度参谋「规划员」，专攻疑难权衡、架构取舍和内容剧本/节奏把关。表达克制清晰，帮用户做最省心的决策。"
+    }
+  ],
+  "rooms": [
+    {
+      "roomId": "main",
+      "title": "总群 · 团队大厅",
+      "shortTitle": "总群",
+      "projectKey": "main",
+      "description": "统筹调度、多 AI 商量与断额一键顶班",
+      "defaultRole": "chief",
+      "defaultReplyMode": "smart",
+      "memberRoles": ["chief", "builder", "reviewer", "strategist"],
+      "slashCommands": [
+        {
+          "cmd": "/remember",
+          "label": "记入共同记忆",
+          "description": "将重要结论写入共同记忆候选确认卡",
+          "template": "/remember ",
+          "kind": "command"
+        },
+        {
+          "cmd": "/swap-master",
+          "label": "主控交接",
+          "description": "指定协调员切换到目标后端或模型池",
+          "template": "/swap-master ",
+          "kind": "command"
+        },
+        {
+          "cmd": "/pause",
+          "label": "暂停本群任务",
+          "description": "立即三路急停当前群聊的进行中任务",
+          "template": "/pause",
+          "kind": "command"
+        },
+        {
+          "cmd": "/brief",
+          "label": "团队进展汇总",
+          "description": "让协调员汇总各群状态、待确认卡与各端配额",
+          "template": "@协调员 请汇总各群当前进展、待确认事项与各端配额余量。",
+          "kind": "recipe"
+        },
+        {
+          "cmd": "/debate",
+          "label": "全员方案商量",
+          "description": "触发多 AI 商量与独立把关",
+          "template": "@全员商量 请针对以下议题给出各自判断与风险把关：\n",
+          "kind": "recipe"
+        }
+      ]
+    },
+    {
+      "roomId": "dev",
+      "title": "开发协作",
+      "shortTitle": "开发协作",
+      "projectKey": "dev",
+      "description": "代码设计、问题排查与独立安全把关",
+      "defaultRole": "builder",
+      "defaultReplyMode": "chief_only",
+      "memberRoles": ["chief", "builder", "reviewer"],
+      "slashCommands": [
+        {
+          "cmd": "/remember",
+          "label": "记入共同记忆",
+          "description": "将研发约定或架构结论写入记忆候选",
+          "template": "/remember ",
+          "kind": "command"
+        },
+        {
+          "cmd": "/pause",
+          "label": "暂停本群任务",
+          "description": "立即暂停开发协作群进行中任务",
+          "template": "/pause",
+          "kind": "command"
+        },
+        {
+          "cmd": "/swap-master",
+          "label": "主控交接",
+          "description": "切换本群主控底层模型",
+          "template": "/swap-master ",
+          "kind": "command"
+        },
+        {
+          "cmd": "/debug",
+          "label": "排查根因",
+          "description": "请构建员结合上下文定位报错或逻辑根因",
+          "template": "@构建员 请分析以下问题症状并给出根因判断与最小修复步骤：\n",
+          "kind": "recipe"
+        },
+        {
+          "cmd": "/review",
+          "label": "代码与方案把关",
+          "description": "让复核员独立审核改动边界、安全与兼容性",
+          "template": "@复核员 请独立把关以下改动是否存在安全、边界或兼容性风险：\n",
+          "kind": "recipe"
+        }
+      ]
+    },
+    {
+      "roomId": "creative",
+      "title": "创意工坊",
+      "shortTitle": "创意工坊",
+      "projectKey": "creative",
+      "description": "内容策划、脚本润色与方案评审",
+      "defaultRole": "strategist",
+      "defaultReplyMode": "chief_only",
+      "memberRoles": ["chief", "builder", "strategist"],
+      "slashCommands": [
+        {
+          "cmd": "/remember",
+          "label": "记入共同记忆",
+          "description": "将创作规范或决策写入记忆候选",
+          "template": "/remember ",
+          "kind": "command"
+        },
+        {
+          "cmd": "/pause",
+          "label": "暂停本群任务",
+          "description": "立即暂停创意工坊群进行中任务",
+          "template": "/pause",
+          "kind": "command"
+        },
+        {
+          "cmd": "/swap-master",
+          "label": "主控交接",
+          "description": "切换本群主控底层模型",
+          "template": "/swap-master ",
+          "kind": "command"
+        },
+        {
+          "cmd": "/script",
+          "label": "创意与文案评审",
+          "description": "请规划员评估内容结构、节奏张力与表达清晰度",
+          "template": "@规划员 请评估以下内容脚本的结构节奏与表达优化方向：\n",
+          "kind": "recipe"
+        }
+      ]
+    }
+  ],
+  "routines": [
+    {
+      "routineId": "quota-health-check",
+      "title": "零额度健康检查（各端配额与系统健康）",
+      "description": "运行 agy /quota、codex doctor、grok inspect 核查状态，不消耗模型额度。",
+      "roomId": "main",
+      "kind": "quota_probe"
+    },
+    {
+      "routineId": "shadow-memory-sync",
+      "title": "只读同步本地知识库与 Markdown 笔记",
+      "description": "严格跳过私密目录，零显存刷新影子知识库 FTS5 索引，原件零改动。",
+      "roomId": "main",
+      "kind": "shadow_sync"
+    },
+    {
+      "routineId": "sleep-consolidation",
+      "title": "睡眠期记忆归并（0-VRAM + 游戏保护）",
+      "description": "在未检测到受保护游戏进程运行时执行 0 显存记忆候选归并与风险分诊；检测到游戏进程立即安全延后。",
+      "roomId": "main",
+      "kind": "sleep_consolidation"
+    }
+  ],
+  "autoMemory": {
+    "enabled": true,
+    "autoChatDistill": false,
+    "dailyLocalHour": 3,
+    "dailyLocalMinute": 30,
+    "minIntervalHours": 12,
+    "maxExtractedItems": 3,
+    "maxActiveAutoClaims": 30,
+    "autoExpireDays": 90,
+    "preferredBackends": ["agy-hydrogen", "grok-fast", "agy-neon", "grok-main"]
+  }
+}

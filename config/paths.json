@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "codex": {
+    "env": "WF_CODEX_BIN",
+    "candidates": [
+      "%LOCALAPPDATA%/Programs/codex/current/bin/codex.exe"
+    ],
+    "latestVersionDir": {
+      "parent": "%LOCALAPPDATA%/Programs/codex",
+      "suffix": "bin/codex.exe"
+    },
+    "which": "codex.exe"
+  },
+  "agy": {
+    "env": "WF_AGY_BIN",
+    "candidates": [
+      "%LOCALAPPDATA%/Programs/antigravity-cli/agy.exe"
+    ],
+    "which": "agy.exe"
+  },
+  "grok": {
+    "env": "WF_GROK_BIN",
+    "candidates": [
+      "%LOCALAPPDATA%/Programs/grok/current/grok.exe"
+    ],
+    "latestVersionDir": {
+      "parent": "%LOCALAPPDATA%/Programs/grok",
+      "suffix": "grok.exe"
+    },
+    "which": "grok.exe"
+  },
+  "agyGlobalSettings": {
+    "env": "WF_AGY_GLOBAL_SETTINGS",
+    "candidates": [
+      "%USERPROFILE%/.gemini/antigravity-cli/settings.json"
+    ]
+  },
+  "pwsh": {
+    "env": "WF_PWSH_BIN",
+    "candidates": [
+      "%ProgramFiles%/PowerShell/7/pwsh.exe",
+      "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+    ],
+    "which": "pwsh.exe"
+  },
+  "ffmpeg": {
+    "env": "MY_AI_TEAM_FFMPEG",
+    "candidates": [
+      "%LOCALAPPDATA%/Programs/ffmpeg/ffmpeg.exe"
+    ],
+    "which": "ffmpeg.exe"
+  },
+  "ffprobe": {
+    "env": "MY_AI_TEAM_FFPROBE",
+    "candidates": [
+      "%LOCALAPPDATA%/Programs/ffmpeg/ffprobe.exe"
+    ],
+    "which": "ffprobe.exe"
+  }
+}

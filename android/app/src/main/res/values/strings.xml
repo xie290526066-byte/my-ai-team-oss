@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">我的AI小队</string>
+    <string name="channel_status_name">后台连接状态</string>
+    <string name="channel_status_desc">保持私有团队群聊与审批提醒实时连通</string>
+    <string name="channel_alerts_name">审批与重要提醒</string>
+    <string name="channel_alerts_desc">额度切班审批卡、例程播报与断线补齐提醒</string>
+    <string name="channel_downloads_name">媒体与文件下载</string>
+    <string name="channel_downloads_desc">保存推送媒体、文档与系统分享临时文件</string>
+    <string name="share_media_chooser_title">分享媒体到…</string>
+    <string name="btn_battery_whitelist">防杀后台</string>
+    <string name="btn_settings">设置</string>
+    <string name="btn_reload">刷新</string>
+    <string name="btn_cancel">取消</string>
+    <string name="btn_save_connect">保存并连接</string>
+    <string name="settings_title">私有直连设置</string>
+    <string name="setting_pairing_guide">电脑复制配对信息后点上方导入；手动连接请填 HTTPS 地址和 data/session.token 中的口令内容。</string>
+    <string name="setting_url_label">服务器地址（远程必须 HTTPS）</string>
+    <string name="setting_url_hint">请输入远程 HTTPS 服务器地址</string>
+    <string name="setting_token_label">私有访问口令（填文件内容）</string>
+    <string name="setting_token_hint">粘贴口令内容（来自 data/session.token）</string>
+    <string name="setting_allow_local_http">允许本机调试 HTTP（仅 127.0.0.1 / localhost）</string>
+    <string name="setting_enable_push">启用锁屏通知常驻服务</string>
+    <string name="setting_notify_agent_replies">AI 回复完成时推送提醒</string>
+    <string name="btn_import_pairing_clipboard">从剪贴板导入配对</string>
+    <string name="status_unconfigured">未配置连接</string>
+    <string name="status_connecting">正在连接…</string>
+    <string name="status_connected">我的AI小队 · 已连接</string>
+    <string name="status_auth_failed">口令校验失败</string>
+    <string name="status_tls_blocked">TLS 证书校验失败</string>
+    <string name="tls_error_title">安全连接被拒绝</string>
+    <string name="tls_error_body">服务器 TLS 证书校验未通过，为防止中间人劫持已阻止加载。请检查服务器域名证书或 HTTPS 配置。</string>
+    <string name="battery_already_ignored">已加入电池优化白名单</string>
+</resources>

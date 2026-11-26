@@ -1,0 +1,12 @@
+# Keep Security-Crypto, Tink, OkHttp, JobService, FileProvider & WebKit essentials when minifyEnabled = true
+-keepclassmembers class * extends android.webkit.WebChromeClient { *; }
+-keep class com.myaiteam.shell.MediaDownloadJobService { *; }
+-keep class * extends android.app.job.JobService { *; }
+-keep class androidx.core.content.FileProvider { *; }
+-keep class androidx.webkit.** { *; }
+-keep interface androidx.webkit.WebViewCompat$WebMessageListener { *; }
+-keepclassmembers class * implements androidx.webkit.WebViewCompat$WebMessageListener { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
