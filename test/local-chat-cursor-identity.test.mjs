@@ -8,7 +8,7 @@ import test from 'node:test';
 import { collectLocalChat, digest, initializeChatIntake, openChatIntake } from '../lib/local-chat-intake.mjs';
 
 function fixture(t) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'chat-identity-')));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'chat-identity-')));
   const home = join(root, 'home'), data = join(root, 'data');
   const project = join(home, '.gemini', 'tmp', 'project');
   mkdirSync(join(project, 'chats'), { recursive: true });

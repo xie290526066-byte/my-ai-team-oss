@@ -9,7 +9,7 @@ const origin = 'http://127.0.0.1';
 const token = 'fixture-only-session-token-'.repeat(2);
 
 function fixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'send-file-'));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'send-file-')));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, 'source.txt');
   const tokenFile = join(dir, 'session.token');
@@ -55,7 +55,7 @@ test('single publish keeps the copied artifact and successful JSON, and forbids 
   assert.equal(init.redirect, 'error');
   assert.equal(init.headers.Authorization, `Bearer ${token}`);
   const { filePath, ...fields } = JSON.parse(init.body);
-  assert.equal(realpathSync(dirname(filePath)), realpathSync(f.dropbox));
+  assert.equal(realpathSync.native(dirname(filePath)), realpathSync.native(f.dropbox));
   assert.equal(readFileSync(filePath, 'utf8'), 'artifact\n');
   assert.deepEqual(fields, { roomId: 'main', caption: 'text', waitStable: true, dedup: true });
 });

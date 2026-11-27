@@ -4,7 +4,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1173,7 +1173,7 @@ test('lib/media-artifacts.mjs, lib/doc-extract.mjs, scripts/send-file.mjs, lib/a
   assert.equal(posterFmt.split(',').includes('wav'), false);
 
   // 3. send-file.mjs respects MY_AI_TEAM_DROPBOX_DIR and cleans up copied dropbox file when publish fails
-  const workDir = mkdtempSync(join(tmpdir(), 'my-ai-team-reg-send-'));
+  const workDir = realpathSync.native(mkdtempSync(join(tmpdir(), 'my-ai-team-reg-send-')));
   try {
     const srcFile = join(workDir, 'clip.txt');
     const customDropbox = join(workDir, 'custom-dropbox');
